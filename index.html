@@ -1,0 +1,381 @@
+import React, { useState, useEffect } from 'react';
+import { ShieldCheck, AlertTriangle, CheckCircle2, XCircle, ArrowRight, RotateCcw } from 'lucide-react';
+
+// Tüm donanımların listesi
+const allItems = [
+  { id: "baret", name: "Baret", icon: "👷", desc: "Baş bölgesini darbelere karşı korur." },
+  { id: "gozluk", name: "Koruyucu Gözlük", icon: "🥽", desc: "Gözleri toz, çapak ve kimyasallardan korur." },
+  { id: "yelek", name: "Reflektörlü Yelek", icon: "🦺", desc: "Görünürlüğü artırır." },
+  { id: "eldiven", name: "İş Eldiveni", icon: "🧤", desc: "Elleri kesik, yanık ve kimyasallardan korur." },
+  { id: "bot", name: "Çelik Burunlu Bot", icon: "🥾", desc: "Ayakları ağır cisim düşmesine karşı korur." },
+  { id: "onluk", name: "Koruyucu Önlük", icon: "🥼", desc: "Vücudu kimyasal veya ısı sıçramalarından korur." },
+  { id: "maske", name: "Solunum Maskesi", icon: "😷", desc: "Zararlı toz ve gazların solunmasını engeller." },
+  { id: "kulaklik", name: "Kulak Koruyucu", icon: "🎧", desc: "Yüksek sese karşı işitme kaybını önler." },
+  { id: "yuz_siperi", name: "Yüz Siperliği", icon: "🛡️", desc: "Tüm yüzü kıvılcım ve sıçramalara karşı korur." },
+  { id: "emniyet_kemeri", name: "Emniyet Kemeri", icon: "🧗", desc: "Yüksekte çalışma sırasında düşmeyi önler." },
+  { id: "izole_eldiven", name: "Yalıtkan Eldiven", icon: "⚡", desc: "Elektrik akımına karşı koruma sağlar." },
+  { id: "tulum", name: "Koruyucu Tulum", icon: "🧑‍🚀", desc: "Tüm vücudu tehlikeli toz ve maddelerden izole eder." }
+];
+
+// Oyun senaryoları
+const scenarios = [
+  {
+    id: 1,
+    title: "İnşaat Sahası",
+    description: "İşçimiz yapımı devam eden bir binanın iskelesinde çalışacak. Yukarıdan malzeme düşme riski, zeminde çiviler ve etrafta iş makineleri var.",
+    requiredItems: ["baret", "yelek", "eldiven", "bot"],
+    theme: "bg-orange-100",
+    icon: "🏗️"
+  },
+  {
+    id: 2,
+    title: "Kimya Laboratuvarı",
+    description: "İşçimiz asidik solüsyonları karıştırarak yeni bir deney yapacak. Sıçrama ve zehirli gaz çıkışı riski bulunuyor.",
+    requiredItems: ["gozluk", "onluk", "eldiven", "maske"],
+    theme: "bg-blue-100",
+    icon: "🧪"
+  },
+  {
+    id: 3,
+    title: "Ağır Metal Fabrikası",
+    description: "İşçimiz dev pres makinelerinin olduğu çok gürültülü bir alanda, ağır metal parçaları taşıyacak.",
+    requiredItems: ["kulaklik", "baret", "bot", "eldiven", "yelek"],
+    theme: "bg-slate-200",
+    icon: "🏭"
+  },
+  {
+    id: 4,
+    title: "Kaynak Atölyesi",
+    description: "İşçimiz metal boruları birbirine kaynatacak. Yüksek ısı, kıvılcım sıçraması ve göz alıcı ışık riski var.",
+    requiredItems: ["yuz_siperi", "onluk", "eldiven", "bot"],
+    theme: "bg-red-100",
+    icon: "🔥"
+  },
+  {
+    id: 5,
+    title: "Dış Cephe Temizliği",
+    description: "İşçimiz 15 katlı bir binanın dış cephesinde asılı sepette cam silecektir. Şiddetli rüzgar ve yüksekten düşme riski oldukça fazladır.",
+    requiredItems: ["emniyet_kemeri", "baret", "eldiven", "bot"],
+    theme: "bg-cyan-100",
+    icon: "🏢"
+  },
+  {
+    id: 6,
+    title: "Elektrik Panosu Bakımı",
+    description: "İşçimiz yüksek gerilim hattına bağlı bir ana dağıtım panosunda bakım yapacaktır. Elektrik çarpması ve ark parlaması riski mevcuttur.",
+    requiredItems: ["izole_eldiven", "baret", "bot", "gozluk"],
+    theme: "bg-yellow-100",
+    icon: "⚡"
+  },
+  {
+    id: 7,
+    title: "Asbest Söküm İşi",
+    description: "İşçimiz eski bir binanın yıkımından önce yalıtım malzemelerindeki asbesti sökecektir. Havada asılı kalan ölümcül lifler ve cilt teması riski vardır.",
+    requiredItems: ["tulum", "maske", "eldiven", "bot", "gozluk"],
+    theme: "bg-purple-100",
+    icon: "🏚️"
+  },
+  {
+    id: 8,
+    title: "Orman Kesim Alanı",
+    description: "İşçimiz motorlu testere ile ağaç kesimi yapacaktır. Yukarıdan dal düşmesi, testere kazaları ve aşırı motor gürültüsü tehlikesi bulunmaktadır.",
+    requiredItems: ["baret", "kulaklik", "eldiven", "bot", "yuz_siperi"],
+    theme: "bg-green-100",
+    icon: "🌲"
+  },
+  {
+    id: 9,
+    title: "Gece Yol Çalışması",
+    description: "İşçimiz trafiğin aktığı bir otoyolda gece vakti asfalt yama işlemi yapacaktır. Düşük görünürlük ve araç çarpma riski en büyük tehlikedir.",
+    requiredItems: ["yelek", "baret", "bot", "eldiven"],
+    theme: "bg-zinc-200",
+    icon: "🚧"
+  },
+  {
+    id: 10,
+    title: "Kapalı Tank İçi Çalışma",
+    description: "İşçimiz kimyasalı boşaltılmış dar bir yeraltı tankına girip temizlik yapacaktır. Oksijen yetersizliği, zehirli gaz birikimi ve düşme riski çok yüksektir.",
+    requiredItems: ["maske", "baret", "eldiven", "bot", "emniyet_kemeri", "tulum"],
+    theme: "bg-stone-200",
+    icon: "🕳️"
+  }
+];
+
+export default function App() {
+  const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
+  const [equippedItems, setEquippedItems] = useState([]);
+  const [feedback, setFeedback] = useState(null);
+  const [score, setScore] = useState(0);
+  const [gameOver, setGameOver] = useState(false);
+
+  const currentScenario = scenarios[currentScenarioIndex];
+
+  const toggleEquip = (itemId) => {
+    if (feedback?.type === 'success') return; // Bölüm geçildiyse değiştirmeyi engelle
+
+    setEquippedItems(prev => 
+      prev.includes(itemId) 
+        ? prev.filter(id => id !== itemId)
+        : [...prev, itemId]
+    );
+    setFeedback(null); // Yeni hamlede geri bildirimi temizle
+  };
+
+  const checkEquipment = () => {
+    const required = currentScenario.requiredItems;
+    const hasAllRequired = required.every(item => equippedItems.includes(item));
+    const hasNoExtras = equippedItems.every(item => required.includes(item));
+
+    if (hasAllRequired && hasNoExtras) {
+      setFeedback({ 
+        type: 'success', 
+        message: 'Tebrikler! İşçi bu görev için tamamen güvende.' 
+      });
+      setScore(prev => prev + 100);
+    } else if (!hasAllRequired && hasNoExtras) {
+      setFeedback({ 
+        type: 'warning', 
+        message: 'Doğru yoldasın ama eksik donanımlar var. Riskleri tekrar düşün.' 
+      });
+    } else if (hasAllRequired && !hasNoExtras) {
+      setFeedback({ 
+        type: 'warning', 
+        message: 'Gereksiz donanımlar seçtin. Fazla ekipman işçinin hareketini kısıtlayıp tehlike yaratabilir!' 
+      });
+    } else {
+      setFeedback({ 
+        type: 'error', 
+        message: 'Eksik ve yanlış donanımlar var! Lütfen senaryodaki riskleri tekrar oku.' 
+      });
+    }
+  };
+
+  const nextScenario = () => {
+    if (currentScenarioIndex < scenarios.length - 1) {
+      setCurrentScenarioIndex(prev => prev + 1);
+      setEquippedItems([]);
+      setFeedback(null);
+    } else {
+      setGameOver(true);
+    }
+  };
+
+  const restartGame = () => {
+    setCurrentScenarioIndex(0);
+    setEquippedItems([]);
+    setFeedback(null);
+    setScore(0);
+    setGameOver(false);
+  };
+
+  if (gameOver) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
+        <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
+          <ShieldCheck className="w-24 h-24 text-green-500 mx-auto mb-6" />
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">Oyun Tamamlandı!</h1>
+          <p className="text-slate-600 mb-6">Tüm senaryoları başarıyla tamamladın ve iş güvenliği konusundaki uzmanlığını kanıtladın.</p>
+          <div className="bg-slate-100 p-4 rounded-xl mb-6">
+            <span className="block text-sm text-slate-500 uppercase tracking-wider font-semibold">Toplam Puan</span>
+            <span className="text-4xl font-black text-indigo-600">{score}</span>
+          </div>
+          <button 
+            onClick={restartGame}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2"
+          >
+            <RotateCcw className="w-5 h-5" />
+            Yeniden Oyna
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans">
+      <div className="max-w-5xl mx-auto space-y-6">
+        
+        {/* Header */}
+        <header className="flex flex-col md:flex-row md:items-center justify-between bg-white p-4 md:p-6 rounded-2xl shadow-sm gap-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-indigo-100 p-3 rounded-xl text-indigo-600">
+              <ShieldCheck className="w-8 h-8" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-800">Güvenlik Uzmanı</h1>
+              <p className="text-slate-500 text-sm">Doğru KKD'yi seç, hayat kurtar!</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-center">
+            <div className="bg-slate-100 px-4 py-2 rounded-xl">
+              <span className="block text-xs font-semibold text-slate-500 uppercase">Seviye</span>
+              <span className="text-lg font-bold text-slate-800">{currentScenarioIndex + 1} / {scenarios.length}</span>
+            </div>
+            <div className="bg-indigo-50 px-4 py-2 rounded-xl">
+              <span className="block text-xs font-semibold text-indigo-500 uppercase">Puan</span>
+              <span className="text-lg font-bold text-indigo-700">{score}</span>
+            </div>
+          </div>
+        </header>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          
+          {/* Left Column: Scenario & Worker */}
+          <div className="space-y-6">
+            {/* Scenario Card */}
+            <div className={`${currentScenario.theme} p-6 rounded-2xl shadow-sm border border-black/5`}>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="text-3xl">{currentScenario.icon}</span>
+                <h2 className="text-xl font-bold text-slate-800">{currentScenario.title}</h2>
+              </div>
+              <p className="text-slate-700 leading-relaxed mb-4">
+                {currentScenario.description}
+              </p>
+              <div className="flex items-start gap-2 text-sm text-slate-600 bg-white/50 p-3 rounded-lg">
+                <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
+                <p>Görevin: Bu senaryodaki riskleri analiz et ve sağ taraftan uygun donanımları seçerek işçiyi hazırla.</p>
+              </div>
+            </div>
+
+            {/* Equipped Items (The Worker) */}
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 min-h-[300px] flex flex-col">
+              <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <span>🧍</span> İşçinin Üzerindekiler
+              </h3>
+              
+              <div className="flex-1 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 p-4 flex flex-wrap content-start gap-3">
+                {equippedItems.length === 0 ? (
+                  <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
+                    <span className="text-4xl mb-2">👕</span>
+                    <p className="text-sm">İşçi şu an korumasız!</p>
+                    <p className="text-xs">Donanım eklemek için sağdaki listeyi kullanın.</p>
+                  </div>
+                ) : (
+                  equippedItems.map(itemId => {
+                    const item = allItems.find(i => i.id === itemId);
+                    return (
+                      <div key={item.id} className="bg-white border border-slate-200 shadow-sm rounded-lg p-3 flex flex-col items-center justify-center w-24 h-24 relative group animate-fade-in-up">
+                        <span className="text-3xl mb-1">{item.icon}</span>
+                        <span className="text-[10px] font-semibold text-center leading-tight text-slate-600">{item.name}</span>
+                        <button 
+                          onClick={() => toggleEquip(item.id)}
+                          className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                          title="Çıkar"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Inventory & Controls */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <h3 className="text-lg font-bold text-slate-800 mb-4 flex justify-between items-center">
+              <span>Donanım Deposu</span>
+              <span className="text-sm font-normal text-slate-500 bg-slate-100 px-2 py-1 rounded-md">Seçilen: {equippedItems.length}</span>
+            </h3>
+            
+            <div className="grid grid-cols-3 gap-3 mb-8">
+              {allItems.map(item => {
+                const isEquipped = equippedItems.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => toggleEquip(item.id)}
+                    className={`
+                      relative p-3 rounded-xl border-2 transition-all duration-200 flex flex-col items-center text-center gap-2 group hover:shadow-md
+                      ${isEquipped 
+                        ? 'border-indigo-500 bg-indigo-50 shadow-inner' 
+                        : 'border-slate-200 bg-white hover:border-indigo-300'
+                      }
+                    `}
+                    title={item.desc}
+                  >
+                    <span className={`text-3xl transition-transform ${isEquipped ? 'scale-110' : 'group-hover:scale-110'}`}>
+                      {item.icon}
+                    </span>
+                    <span className={`text-xs font-medium ${isEquipped ? 'text-indigo-700' : 'text-slate-600'}`}>
+                      {item.name}
+                    </span>
+                    {isEquipped && (
+                      <div className="absolute top-2 right-2 text-indigo-500">
+                        <CheckCircle2 className="w-4 h-4" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Controls & Feedback */}
+            <div className="mt-auto space-y-4">
+              {feedback && (
+                <div className={`p-4 rounded-xl flex gap-3 items-start animate-fade-in ${
+                  feedback.type === 'success' ? 'bg-green-100 text-green-800 border border-green-200' :
+                  feedback.type === 'warning' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                  'bg-red-100 text-red-800 border border-red-200'
+                }`}>
+                  {feedback.type === 'success' ? <CheckCircle2 className="w-6 h-6 shrink-0 mt-0.5" /> : 
+                   feedback.type === 'warning' ? <AlertTriangle className="w-6 h-6 shrink-0 mt-0.5" /> : 
+                   <XCircle className="w-6 h-6 shrink-0 mt-0.5" />}
+                  <p className="font-medium text-sm leading-relaxed">{feedback.message}</p>
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                {feedback?.type !== 'success' ? (
+                  <button
+                    onClick={checkEquipment}
+                    disabled={equippedItems.length === 0}
+                    className="flex-1 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold py-3.5 px-6 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-sm"
+                  >
+                    <ShieldCheck className="w-5 h-5" />
+                    Kontrol Et
+                  </button>
+                ) : (
+                  <button
+                    onClick={nextScenario}
+                    className="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3.5 px-6 rounded-xl transition-colors flex justify-center items-center gap-2 shadow-sm animate-pulse-once"
+                  >
+                    Sonraki Senaryo
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+          </div>
+        </div>
+        
+      </div>
+
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        .animate-fade-in-up {
+          animation: fadeInUp 0.3s ease-out forwards;
+        }
+        .animate-fade-in {
+          animation: fadeIn 0.3s ease-out forwards;
+        }
+        .animate-pulse-once {
+          animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; }
+          50% { opacity: .8; }
+        }
+      `}} />
+    </div>
+  );
+}
